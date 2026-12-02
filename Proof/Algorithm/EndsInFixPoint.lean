@@ -11,19 +11,25 @@ theorem fixpoint_is_stable {c : Config} {G : GlobName} {L : Program}
 
   sorry
 
-def FilteredProgram (L : Program) (c : Config) : Program :=
+def FilteredProgram (L : Program) (F : FixPoints) : Program :=
   L.filter (fun d => match d with
   | .cls _ => true
-  | .obj o => decide (InFixPoint c.fixpoints o.name))
+  | .obj o => decide (InFixPoint F o.name))
 
 theorem insertion_maintains_stability {c : Config} {G G' : GlobName} {L : Program}
     {hL : L.WellFormed} {σ : State G} {σ' : State G'} {F : FixPoints}
     (hC : Solve.Star L (Config.start L hL) c) (hfix : F = c.fixpoints)
-    (hF: Proof.FixPoint F.glue (FilteredProgram L c)) (hS : Stable L F G σ)
+    (hF: Proof.FixPoint F.glue (FilteredProgram L F)) (hS : Stable L F G σ)
     (hG' : (F.insert G σ) G' = σ')
     : Stable L (F.insert G σ) G' σ' := by
+  by_cases heq : G = G'
+  · refine ⟨?_, ?_⟩
+    · intro σ₀ hgrow
+      subst heq
 
-  sorry
+      sorry
+    · sorry
+  · sorry
 
 private theorem stable_to_local_fixpoint {L : Program} {F : FixPoints}
     {G : GlobName} {σ : State G} (h : Stable L F G σ) :
@@ -77,16 +83,16 @@ private theorem hasObject_mem_globNames {L : Program} {G e₁ e₂}
         simp
       · exact Or.inr (ih hObj)
 
-theorem FilteredProgram.sub {L L' : Program} {c : Config}
-    (hF : L' = FilteredProgram L c)
+theorem FilteredProgram.sub {L L' : Program} {F : FixPoints}
+    (hF : L' = FilteredProgram L F)
     : ∀ d, d ∈ L' → d ∈ L := by
   subst L'
   intro d hd
   exact (List.mem_filter.mp hd).1
 
 theorem FilteredProgram.object {L L' : Program} {G : GlobName}
-    {c : Config} (hF : L' = FilteredProgram L c) (hG : G ∈ L'.GlobNames)
-    : InFixPoint c.fixpoints G := by
+    {F : FixPoints} (hF : L' = FilteredProgram L F) (hG : G ∈ L'.GlobNames)
+    : InFixPoint F G := by
   subst L'
   induction L with
   | nil => simp [FilteredProgram, Program.GlobNames] at hG
@@ -95,14 +101,58 @@ theorem FilteredProgram.object {L L' : Program} {G : GlobName}
     | cls cl =>
       exact ih (by simpa [FilteredProgram, Program.GlobNames] using hG)
     | obj ob =>
-      by_cases h : InFixPoint c.fixpoints ob.name
+      by_cases h : InFixPoint F ob.name
       · simp [FilteredProgram, Program.GlobNames, h] at hG
         rcases hG with rfl | hG
         · exact h
         · exact ih hG
       · exact ih (by simpa [FilteredProgram, Program.GlobNames, h] using hG)
 
-private theorem kj0_glue_bridge {G : GlobName} {σ : State G}
+theorem kj0_glue_bridge1 {G : GlobName} {σ : State G}
+    {F : FixPoints} {L : Program} {e : Expr} {K : Set Proof.OPair}
+    (hσ : F G = some σ) (hst : Stable L F G σ)
+    (howners : ∀ {e K},
+      Proof.KJ0 G F.glue e K → ∀ p ∈ K, p.1 = G ∨ InFixPoint F p.1)
+    (h : Proof.KJ0 G F.glue e K) :
+    ∃ D, KJ0 σ F e K D := by
+  induction h with
+  | @proj e i K hk ih =>
+    obtain ⟨D, hk'⟩ := ih
+    have hK := howners hk
+    have hfields :
+        (⋃ p, ⋃ hp : p ∈ K,
+          if hG : p.1 = G then σ.Fld i p.2
+          else (F.lookup p.1 ((hK p hp).resolve_left hG)).Fld i p.2) =
+        ⋃ p ∈ K, F.glue.Fld i p.1 p.2 := by
+      apply Set.iUnion_congr
+      intro p
+      apply Set.iUnion_congr
+      intro hp
+      split
+      · next heq => rw [heq, FixPoints.glue_fld hσ]
+      · next hne =>
+          obtain ⟨τ, hτ⟩ := (hK p hp).resolve_left hne
+          rw [FixPoints.glue_fld hτ, FixPoint.lookup_eq _ hτ]
+    exact ⟨_, hfields ▸ KJ0.proj hK hk'⟩
+  | @gproj H i =>
+    have hin : InFixPoint F H := by
+      by_contra hnot
+      by_cases hre : RE G σ L none (Expr.gproj H i)
+      · exact hst.2 none i H hre (Needs.gproj hnot)
+      · sorry
+    obtain ⟨τ, hτ⟩ := hin
+    refine ⟨{H}, ?_⟩
+    simpa only [FixPoints.glue_gfld hτ, FixPoint.lookup_eq _ hτ] using
+      (KJ0.gproj (σ := σ) (F := F) (i := i) ⟨τ, hτ⟩)
+  | newC =>
+    exact ⟨_, KJ0.newC⟩
+  | app _ ih =>
+    obtain ⟨D, hk⟩ := ih
+    exact ⟨D, by simpa only [FixPoints.glue_ret hσ] using KJ0.app hk⟩
+  | val =>
+    exact ⟨_, KJ0.val⟩
+
+theorem kj0_glue_bridge {G : GlobName} {σ : State G}
     {F : FixPoints} {L : Program} {e : Expr} {K : Set Proof.OPair}
     (hσ : F G = some σ) (hst : Stable L F G σ)
     (howners : ∀ {e i K}, RE G σ L none (Expr.proj e i) →
@@ -150,6 +200,7 @@ private theorem kj0_glue_bridge {G : GlobName} {σ : State G}
     intro _
     exact ⟨_, KJ0.val⟩
 
+
 /-- Bridge reachable calls when field projections only read current or solved owners. -/
 theorem calls0_glue_bridge {G G₀ : GlobName} {σ : State G} {σ₀ : State G₀}
     {F : FixPoints} {L : Program} {e₁ : Expr}
@@ -186,7 +237,7 @@ theorem calls0_glue_bridge {G G₀ : GlobName} {σ : State G} {σ₀ : State G�
 theorem algo_fixpoint_is_decl_fixpoint {c : Config}
     {L L' : Program} {hL : L.WellFormed}
     (hC : Solve.Star L (Config.start L hL) c)
-    (hF : L' = FilteredProgram L c)
+    (hF : L' = FilteredProgram L c.fixpoints)
     : Proof.FixPoint c.fixpoints.glue L' := by
   have empty_fixpoint {L' : Program} (hEmpty : ∀ G, G ∉ L'.GlobNames) :
       Proof.FixPoint (FixPoints.glue (fun _ => none)) L' := by
@@ -276,16 +327,7 @@ theorem algo_fixpoint_is_decl_fixpoint {c : Config}
       · intro G G₀ c K₁ e₁ e₂ hRE _ _
         sorry
     | next => sorry
-    | @finish G₀ σ₀ F hst =>
-      -- have hGF : InFixPoint (Config.mk G₀ σ₀ F List.nil List.nil).fixpoints G := by
-      --   by_cases heq : G = G₀
-      --   · simp [Config.fixpoints, InFixPoint]
-      --     simp [Config.fixpoints, InFixPoint, FixPoints.insert] at hF
-      --     exact hF
-      --   · sorry -- using config.wellformed
-      -- have h := ih hGF
-
-      sorry
+    | @finish G₀ σ₀ F hst => sorry
 
 
 theorem solve_done_fixpoint {L : Program} {F : FixPoints} {hL : L.WellFormed}
