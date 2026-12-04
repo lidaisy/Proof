@@ -713,12 +713,12 @@ theorem config_wellformed {L : Program} {hL : L.WellFormed} {c : Config} (hstar 
     · refine ⟨by simp [Stack.globs], ?_, by simp [Stack.globs], by simp [Stack.globs], by simp [Stack.globs], ?_⟩
       · rcases List.exists_cons_of_ne_nil hL.left with ⟨hd, tl, hEq⟩
         have hnodup : List.Nodup (hd :: tl) := by
-          simpa [hEq] using hL.right
+          simpa [hEq] using hL.right.left
         simp only [hEq, List.head_cons, List.tail_cons]
         exact (List.nodup_cons.mp hnodup).1
       · rcases List.exists_cons_of_ne_nil hL.left with ⟨hd, tl, hEq⟩
         have hnodup : List.Nodup (hd :: tl) := by
-          simpa [hEq] using hL.right
+          simpa [hEq] using hL.right.left
         simpa [hEq] using (List.nodup_cons.mp hnodup).2
   | tail hprev hgrow ih => exact config_wellformed_step hgrow ih
 

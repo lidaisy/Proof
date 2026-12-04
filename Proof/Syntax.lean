@@ -79,8 +79,23 @@ def GlobNames (L : Program) : List GlobName :=
                 | Def.cls _ => GlobNames ds
                 | Def.obj o => o.name :: GlobNames ds
 
-def WellFormed (L : Program) : Prop := L.GlobNames ≠ [] ∧ List.Nodup (GlobNames L)
-
 end Program
+
+def Expr.ObjectsDefined (L : Program) : Expr → Prop
+  | .gproj G _ => ∃ e₁ e₂, Program.HasObject L G e₁ e₂
+  | .newC _ e₁ e₂ => e₁.ObjectsDefined L ∧ e₂.ObjectsDefined L
+  | .app e₁ e₂ => e₁.ObjectsDefined L ∧ e₂.ObjectsDefined L
+  | .proj e _ => e.ObjectsDefined L
+  | .thisE | .paramE | .val _ => True
+
+def Program.ObjectsDefined (L : Program) : Prop :=
+  ∀ d ∈ L, match d with
+    | .cls c => c.body.ObjectsDefined L
+    | .obj o => o.init₁.ObjectsDefined L ∧ o.init₂.ObjectsDefined L
+
+def Program.WellFormed (L : Program) : Prop :=
+    L.GlobNames ≠ []
+  ∧ List.Nodup (GlobNames L)
+  ∧ L.ObjectsDefined
 
 end Proof
