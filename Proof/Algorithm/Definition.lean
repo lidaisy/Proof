@@ -75,6 +75,10 @@ theorem InFixPoint.insert {F : FixPoints} {G : GlobName} {σ : State G} :
   · subst hG; exact InFixPoint.insert
   · obtain ⟨σ', hσ'⟩ := h; exact ⟨σ', by rw [FixPoints.insert_other hG]; exact hσ'⟩
 
+theorem InFixPoint.insert_other {F : FixPoints} {G G' : GlobName} {σ' : State G'}
+    (hne : G ≠ G') (hF : InFixPoint (F.insert G' σ') G) :
+    InFixPoint F G := by simpa only [InFixPoint, FixPoints.insert_other hne] using hF
+
 inductive KJ {G : GlobName} (C : ClassName) (σ : State G) (F : FixPoints) :
     Expr → Set OPair → Set GlobName → Prop
   | thisE  : KJ C σ F Expr.thisE (⋃ G' ∈ σ.This C, {(G', C)}) ∅
@@ -231,27 +235,6 @@ structure State.Sub {G : GlobName} (σ σ' : State G) : Prop where
   rm    : σ.RM ⊆ σ'.RM
   this  : ∀ C, σ.This C ⊆ σ'.This C
 
--- theorem State.ext_sub {G : GlobName} {σ σ' : State G}
---     (h₁ : State.Sub σ σ') (h₂ : State.Sub σ' σ) : σ = σ' := by
---   cases σ
---   cases σ'
---   -- congr <;> ext
---   -- · refine ⟨?_, ?_⟩
---   --   · intro x
---   --     sorry
---   --   · sorry
-
---   -- · exact Set.Subset.antisymm (h₁.fld₁ _) (h₂.fld₁ _)
---   -- · exact Set.Subset.antisymm (h₁.fld₂ _) (h₂.fld₂ _)
---   -- · exact Set.Subset.antisymm (h₁.ret _) (h₂.ret _)
---   -- · exact Set.Subset.antisymm h₁.gfld₁ h₂.gfld₁
---   -- · exact Set.Subset.antisymm h₁.gfld₂ h₂.gfld₂
---   -- · exact Set.Subset.antisymm h₁.rm h₂.rm
---   -- · exact Set.Subset.antisymm (h₁.this _) (h₂.this _)
-
---   sorry
-
--- instance {G : GlobName} : PartialOrder (State G) where
 instance {G : GlobName} : Preorder (State G) where
   le := State.Sub
   le_refl _ :=
