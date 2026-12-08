@@ -38,14 +38,38 @@ theorem fixpoint_is_stable {c : Config} {G : GlobName} {L : Program}
             have hC₂' : Calls0 σ F e₂ K₂ := sorry
             have hOldGrow := Grow.rmInit hG hC₁' hC₂'
             exact hOldStable.left _ hOldGrow
-          | rmClosed => sorry
-          | retInit => sorry
-          | gfldOne => sorry
-          | gfldTwo => sorry
-          | fld => sorry
-          | param => sorry
-          | thisG => sorry
-        · sorry
+          | @rmClosed C body K hrm hclass hcalls =>
+            have hcalls' : Calls C σ F body K := sorry
+            have hOldGrow := Grow.rmClosed hrm hclass hcalls'
+            exact hOldStable.left _ hOldGrow
+          | @retInit C e K D hrm hclass hK =>
+            have hK' : KJ C σ F e K D := sorry
+            have hOldGrow := Grow.retInit hrm hclass hK'
+            exact hOldStable.left _ hOldGrow
+          | @gfldOne e₁ e₂ K₁ D₁ hG hK =>
+            have hK' : KJ0 σ F e₁ K₁ D₁ := sorry
+            have hOldGrow := Grow.gfldOne hG hK'
+            exact hOldStable.left _ hOldGrow
+          | @gfldTwo e₁ e₂ K₂ D₂ hG hK =>
+            have hK' : KJ0 σ F e₂ K₂ D₂ := sorry
+            have hOldGrow := Grow.gfldTwo hG hK'
+            exact hOldStable.left _ hOldGrow
+          | @fld c C e₁ e₂ K₁ K₂ D₁ D₂ hre hK₁ hK₂ =>
+            have hK₁' : KJC σ F c e₁ K₁ D₁ := sorry
+            have hK₂' : KJC σ F c e₂ K₂ D₂ := sorry
+            have hOldGrow := Grow.fld hre hK₁' hK₂'
+            exact hOldStable.left _ hOldGrow
+          | @param c e₁ e₂ K₁ K₂ D₁ D₂ hre hK₁ hK₂ =>
+            have hK₁' : KJC σ F c e₁ K₁ D₁ := sorry
+            have hK₂' : KJC σ F c e₂ K₂ D₂ := sorry
+            have hOldGrow := Grow.param hre hK₁' hK₂'
+            exact hOldStable.left _ hOldGrow
+          | @thisG c e₁ e₂ K D hre hK =>
+            have hK' : KJC σ F c e₁ K D := sorry
+            have hOldGrow := Grow.thisG hre hK'
+            exact hOldStable.left _ hOldGrow
+        · intro c i G' hre hn
+          sorry
     | @next G₀ G₁ σ₀ F S hst hF =>
       simp [Config.fixpoints] at ih h
       sorry
